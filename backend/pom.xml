@@ -102,6 +102,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Isolated In-Memory Database for Automated Tests -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.4.240</version>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
     <build>
@@ -109,6 +117,30 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Never let host DB credentials, JWT secrets, or live AI API keys leak into tests -->
+                    <excludedEnvironmentVariables>
+                        <excludedEnvironmentVariable>GROQ_API_KEY</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>GEMINI_API_KEY</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_PROVIDER</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_FALLBACK_ENABLED</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_FALLBACK_PROVIDER</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_GROQ_BASE_URL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_GROQ_MODEL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_GEMINI_BASE_URL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_GEMINI_MODEL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_OLLAMA_BASE_URL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>AI_OLLAMA_MODEL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>DB_URL</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>DB_USERNAME</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>DB_PASSWORD</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>JWT_SECRET</excludedEnvironmentVariable>
+                    </excludedEnvironmentVariables>
+                </configuration>
             </plugin>
         </plugins>
     </build>

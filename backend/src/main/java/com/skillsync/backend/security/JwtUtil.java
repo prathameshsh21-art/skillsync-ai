@@ -45,17 +45,31 @@ public class JwtUtil {
     }
 
     public String extractEmail(String token) {
-        return extractAllClaims(token).getSubject();
+        try {
+            return extractAllClaims(token).getSubject();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public boolean isTokenExpired(String token) {
-        return extractAllClaims(token)
-                .getExpiration()
-                .before(new Date());
+        try {
+            return extractAllClaims(token)
+                    .getExpiration()
+                    .before(new Date());
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     public boolean validateToken(String token, String email) {
-        return extractEmail(token).equals(email)
-                && !isTokenExpired(token);
+        try {
+            Claims claims = extractAllClaims(token);
+            boolean isEmailMatching = claims.getSubject() != null && claims.getSubject().equalsIgnoreCase(email);
+            boolean isNotExpired = claims.getExpiration() != null && claims.getExpiration().after(new Date());
+            return isEmailMatching && isNotExpired;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

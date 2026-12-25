@@ -1,0 +1,12 @@
+package com.skillsync.backend.ai;
+
+public enum AiErrorType {
+    NOT_CONFIGURED,
+    AUTHENTICATION_ERROR,
+    INVALID_REQUEST,
+    QUOTA_EXHAUSTED,
+    RATE_LIMITED,
+    TIMEOUT,
+    PROVIDER_UNAVAILABLE,
+    MALFORMED_RESPONSE
+}

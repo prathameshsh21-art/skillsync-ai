@@ -1,12 +1,6 @@
 package com.skillsync.backend.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "candidates")
@@ -16,32 +10,48 @@ public class Candidate {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
     private String fullName;
+
+    @Column(nullable = false)
     private String phone;
+
+    @Column(nullable = false)
     private String college;
+
+    @Column(nullable = false)
     private String degree;
+
+    @Column(nullable = false)
     private String branch;
+
     private Double cgpa;
+
     private Integer graduationYear;
 
     private String currentDomain;
+
     private String targetDomain;
 
     private Double experienceYears;
+
     private Double careerGapYears;
 
+    @Column(length = 2000)
     private String skills;
 
     private String linkedinUrl;
+
     private String githubUrl;
 
     private String resumePath;
 
     @OneToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    // Getters and Setters
+    public Candidate() {
+    }
 
     public Long getId() {
         return id;
