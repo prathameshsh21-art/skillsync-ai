@@ -26,6 +26,8 @@ import InteractiveOnboardingModal from '../components/onboarding/InteractiveOnbo
 import api from '../services/api';
 import { authService } from '../services/authService';
 import { candidateService } from '../services/candidateService';
+import { skillGapService } from '../services/skillGapService';
+import { interviewService } from '../services/interviewService';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -97,8 +99,24 @@ export default function DashboardPage() {
         setHasResume(backendCheckFailed ? resumeUploaded : false);
       }
 
-      setHasSkillAnalysis(skillAnalyzed);
-      setHasInterview(interviewDone);
+      let hasBackendSkillAnalysis = false;
+      try {
+        const gaps = await skillGapService.getSkillGaps();
+        hasBackendSkillAnalysis = Array.isArray(gaps) && gaps.length > 0;
+      } catch (gapErr) {
+        console.warn('Skill gap check:', gapErr);
+      }
+
+      let hasBackendInterview = false;
+      try {
+        const interviews = await interviewService.listSessions();
+        hasBackendInterview = Array.isArray(interviews) && interviews.some((s) => s.status === 'COMPLETED');
+      } catch (intErr) {
+        console.warn('Interview check:', intErr);
+      }
+
+      setHasSkillAnalysis(backendCheckFailed ? skillAnalyzed : hasBackendSkillAnalysis);
+      setHasInterview(backendCheckFailed ? interviewDone : hasBackendInterview);
 
       // 3. Fetch real active conversation count from MySQL backend
       try {

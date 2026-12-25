@@ -11,17 +11,32 @@ public class ConversationDetailResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<MessageResponse> messages;
+    private String conversationType;
+    private LearningMentorContextResponse mentorContext;
 
     public ConversationDetailResponse() {
     }
 
     public ConversationDetailResponse(Long id, String title, String status, LocalDateTime createdAt, LocalDateTime updatedAt, List<MessageResponse> messages) {
+        this(id, title, status, createdAt, updatedAt, messages, "GENERAL", null);
+    }
+
+    public ConversationDetailResponse(Long id,
+                                      String title,
+                                      String status,
+                                      LocalDateTime createdAt,
+                                      LocalDateTime updatedAt,
+                                      List<MessageResponse> messages,
+                                      String conversationType,
+                                      LearningMentorContextResponse mentorContext) {
         this.id = id;
         this.title = title;
         this.status = status;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.messages = messages;
+        this.conversationType = conversationType;
+        this.mentorContext = mentorContext;
     }
 
     public Long getId() {
@@ -70,5 +85,21 @@ public class ConversationDetailResponse {
 
     public void setMessages(List<MessageResponse> messages) {
         this.messages = messages;
+    }
+
+    public String getConversationType() {
+        return conversationType;
+    }
+
+    public void setConversationType(String conversationType) {
+        this.conversationType = conversationType;
+    }
+
+    public LearningMentorContextResponse getMentorContext() {
+        return mentorContext;
+    }
+
+    public void setMentorContext(LearningMentorContextResponse mentorContext) {
+        this.mentorContext = mentorContext;
     }
 }

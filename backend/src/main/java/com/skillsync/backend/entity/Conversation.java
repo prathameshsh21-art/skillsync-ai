@@ -23,6 +23,27 @@ public class Conversation {
     @Column(nullable = false)
     private String status = "ACTIVE";
 
+    @Column(nullable = false, length = 32)
+    private String conversationType = "GENERAL";
+
+    @Column(length = 160)
+    private String mentorSkill;
+
+    @Column(length = 160)
+    private String mentorTargetRole;
+
+    @Column(length = 64)
+    private String mentorProficiency;
+
+    @Column(length = 64)
+    private String mentorLanguage;
+
+    @Column(length = 64)
+    private String mentorStage;
+
+    @Column(columnDefinition = "LONGTEXT")
+    private String mentorContextJson;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -118,5 +139,61 @@ public class Conversation {
     public void addMessage(ConversationMessage message) {
         messages.add(message);
         message.setConversation(this);
+    }
+
+    public String getConversationType() {
+        return conversationType;
+    }
+
+    public void setConversationType(String conversationType) {
+        this.conversationType = conversationType;
+    }
+
+    public String getMentorSkill() {
+        return mentorSkill;
+    }
+
+    public void setMentorSkill(String mentorSkill) {
+        this.mentorSkill = mentorSkill;
+    }
+
+    public String getMentorTargetRole() {
+        return mentorTargetRole;
+    }
+
+    public void setMentorTargetRole(String mentorTargetRole) {
+        this.mentorTargetRole = mentorTargetRole;
+    }
+
+    public String getMentorProficiency() {
+        return mentorProficiency;
+    }
+
+    public void setMentorProficiency(String mentorProficiency) {
+        this.mentorProficiency = mentorProficiency;
+    }
+
+    public String getMentorLanguage() {
+        return mentorLanguage;
+    }
+
+    public void setMentorLanguage(String mentorLanguage) {
+        this.mentorLanguage = mentorLanguage;
+    }
+
+    public String getMentorStage() {
+        return mentorStage;
+    }
+
+    public void setMentorStage(String mentorStage) {
+        this.mentorStage = mentorStage;
+    }
+
+    public String getMentorContextJson() {
+        return mentorContextJson;
+    }
+
+    public void setMentorContextJson(String mentorContextJson) {
+        this.mentorContextJson = mentorContextJson;
     }
 }

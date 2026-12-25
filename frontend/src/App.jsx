@@ -11,6 +11,7 @@ import ProfilePage from './pages/ProfilePage';
 import ResumeAnalysisPage from './pages/ResumeAnalysisPage';
 import SkillGapPage from './pages/SkillGapPage';
 import InterviewPrepPage from './pages/InterviewPrepPage';
+import FaceToFaceInterviewPage from './pages/FaceToFaceInterviewPage';
 import CodingPracticePage from './pages/CodingPracticePage';
 
 function ProtectedRoute({ children }) {
@@ -137,6 +138,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <InterviewPrepPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/face-to-face"
+            element={
+              <ProtectedRoute>
+                <FaceToFaceInterviewPage />
               </ProtectedRoute>
             }
           />

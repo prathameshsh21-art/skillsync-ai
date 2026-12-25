@@ -9,6 +9,8 @@ public class CreateConversationRequest {
 
     private String initialMessage;
 
+    private LearningMentorContextRequest mentorContext;
+
     public CreateConversationRequest() {
     }
 
@@ -31,5 +33,13 @@ public class CreateConversationRequest {
 
     public void setInitialMessage(String initialMessage) {
         this.initialMessage = initialMessage;
+    }
+
+    public LearningMentorContextRequest getMentorContext() {
+        return mentorContext;
+    }
+
+    public void setMentorContext(LearningMentorContextRequest mentorContext) {
+        this.mentorContext = mentorContext;
     }
 }

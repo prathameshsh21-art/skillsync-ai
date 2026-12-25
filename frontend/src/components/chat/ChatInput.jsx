@@ -1,9 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Loader2 } from 'lucide-react';
 
-export default function ChatInput({ onSendMessage, isLoading, disabled }) {
+export default function ChatInput({ onSendMessage, isLoading, disabled, prefillText, onPrefillConsumed }) {
   const [text, setText] = useState('');
   const textareaRef = useRef(null);
+
+  useEffect(() => {
+    if (prefillText) {
+      setText(prefillText);
+      onPrefillConsumed?.();
+      setTimeout(() => textareaRef.current?.focus(), 50);
+    }
+  }, [prefillText, onPrefillConsumed]);
 
   useEffect(() => {
     if (textareaRef.current) {

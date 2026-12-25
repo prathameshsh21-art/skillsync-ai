@@ -1,16 +1,31 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { chatService } from '../services/chatService';
 import Sidebar from '../components/chat/Sidebar';
 import ChatMessage from '../components/chat/ChatMessage';
 import ChatInput from '../components/chat/ChatInput';
 import EmptyChat from '../components/chat/EmptyChat';
-import { Loader2, AlertCircle, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Loader2, AlertCircle, PanelLeftClose, PanelLeftOpen, ArrowLeft, BookOpen } from 'lucide-react';
 import Badge from '../components/ui/Badge';
 
+const PROFICIENCY_OPTIONS = [
+  { value: 'Beginner', label: 'Beginner — I am completely new to this.' },
+  { value: 'Intermediate', label: 'Intermediate — I know the basics and have some practical experience.' },
+  { value: 'Advanced', label: 'Advanced — I understand the concepts and have worked with them.' },
+];
+
+const LANGUAGE_OPTIONS = ['English', 'Hindi', 'Kannada'];
+
 export default function ChatPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [conversations, setConversations] = useState([]);
   const [currentConversationId, setCurrentConversationId] = useState(null);
   const [currentTitle, setCurrentTitle] = useState('');
+  const [conversationType, setConversationType] = useState('GENERAL');
+  const [mentorContext, setMentorContext] = useState(null);
+  const [prefillText, setPrefillText] = useState('');
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -20,6 +35,7 @@ export default function ChatPage() {
   const [lastFallbackUsed, setLastFallbackUsed] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const mentorInitStartedRef = useRef(false);
 
   const formatProviderName = (providerName) => {
     switch ((providerName || '').toLowerCase()) {
@@ -45,8 +61,55 @@ export default function ChatPage() {
   }, [messages, isLoading]);
 
   useEffect(() => {
-    loadConversations();
+    const incomingMentor = location.state?.mentorContext;
+    const incomingDraft = location.state?.suggestedMessage;
+
+    if (incomingMentor && !mentorInitStartedRef.current) {
+      mentorInitStartedRef.current = true;
+      initMentorConversation(incomingMentor, incomingDraft);
+      navigate('/chat', { replace: true, state: {} });
+    } else if (!incomingMentor) {
+      loadConversations();
+    }
     loadProviderStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const initMentorConversation = async (ctx, suggestedMessage) => {
+    try {
+      setError(null);
+      setIsInitialLoading(true);
+      const existingList = await chatService.getConversations().catch(() => []);
+      const title = ctx.taskTitle
+        ? `Mentor: ${ctx.taskTitle}`.slice(0, 60)
+        : `Learn ${ctx.skillName}`.slice(0, 60);
+
+      // Create the new contextual conversation WITHOUT initialMessage so nothing auto-sends
+      const created = await chatService.createConversation({
+        title,
+        mentorContext: ctx,
+      });
+
+      setCurrentConversationId(created.id);
+      setCurrentTitle(created.title || title);
+      setConversationType(created.conversationType || 'LEARNING_MENTOR');
+      setMentorContext(created.mentorContext || ctx);
+      setMessages(created.messages || []);
+      setPrefillText(suggestedMessage || '');
+
+      const updatedList = await chatService.getConversations().catch(() => existingList);
+      setConversations(updatedList);
+    } catch (err) {
+      console.error('Failed to start contextual learning mentor chat:', err);
+      setError(err.response?.data?.message || 'Could not start contextual learning conversation.');
+      loadConversations();
+    } finally {
+      setIsInitialLoading(false);
+    }
+  };
+
+  const handlePrefillConsumed = useCallback(() => {
+    setPrefillText('');
   }, []);
 
   const loadProviderStatus = async () => {
@@ -86,6 +149,8 @@ export default function ChatPage() {
       setCurrentConversationId(id);
       const data = await chatService.getConversation(id);
       setCurrentTitle(data.title || 'Conversation');
+      setConversationType(data.conversationType || 'GENERAL');
+      setMentorContext(data.mentorContext || null);
       setMessages(data.messages || []);
     } catch (err) {
       console.error('Failed to load conversation details:', err);
@@ -98,6 +163,9 @@ export default function ChatPage() {
   const handleNewChat = () => {
     setCurrentConversationId(null);
     setCurrentTitle('');
+    setConversationType('GENERAL');
+    setMentorContext(null);
+    setPrefillText('');
     setMessages([]);
     setError(null);
   };
@@ -157,6 +225,12 @@ export default function ChatPage() {
         if (aiResponse?.provider) {
           setProviderLabel(formatProviderName(aiResponse.provider));
           setLastFallbackUsed(Boolean(aiResponse.fallbackUsed));
+        }
+        if (conversationType === 'LEARNING_MENTOR') {
+          const detail = await chatService.getConversation(currentConversationId).catch(() => null);
+          if (detail) {
+            setMentorContext(detail.mentorContext || null);
+          }
         }
         const convList = await chatService.getConversations();
         setConversations(convList);
@@ -263,15 +337,128 @@ export default function ChatPage() {
           </div>
         )}
 
+        {/* Contextual Learning Mentor Bar */}
+        {conversationType === 'LEARNING_MENTOR' && mentorContext && (
+          <div
+            style={{
+              backgroundColor: '#EFF6FF',
+              borderBottom: '1px solid #BFDBFE',
+              padding: '0.6rem 1.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.65rem',
+              fontSize: '0.8125rem',
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', color: '#1E3A8A' }}>
+              <BookOpen size={15} />
+              <span>
+                <strong>Learning Mentor:</strong> {mentorContext.skillName}
+                {mentorContext.targetRole ? ` • ${mentorContext.targetRole}` : ''}
+              </span>
+              {mentorContext.selectedProficiency && (
+                <Badge variant="blue" size="sm">{mentorContext.selectedProficiency}</Badge>
+              )}
+              {mentorContext.preferredLanguage && (
+                <Badge variant="slate" size="sm">{mentorContext.preferredLanguage}</Badge>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/skill-gap')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #93C5FD',
+                borderRadius: '6px',
+                padding: '0.3rem 0.65rem',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                color: '#1D4ED8',
+                cursor: 'pointer',
+              }}
+            >
+              <ArrowLeft size={13} />
+              Back to Skill Gap &amp; Roadmap
+            </button>
+          </div>
+        )}
+
         {/* Message Thread Scroll View */}
         <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
           {messages.length === 0 ? (
-            <EmptyChat onSelectPrompt={handleSendMessage} />
+            conversationType === 'LEARNING_MENTOR' && mentorContext ? (
+              <div style={{ maxWidth: '720px', margin: '3rem auto', padding: '1.5rem', textAlign: 'center' }}>
+                <h2 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0F172A', margin: '0 0 0.5rem' }}>
+                  Ready to learn {mentorContext.skillName}
+                </h2>
+                <p style={{ fontSize: '0.875rem', color: '#475569', margin: 0, lineHeight: 1.6 }}>
+                  Your introductory message is prefilled below so you can review or edit it before sending.
+                  After you send it, I&apos;ll ask about your current proficiency level and preferred learning language.
+                </p>
+              </div>
+            ) : (
+              <EmptyChat onSelectPrompt={handleSendMessage} />
+            )
           ) : (
             <div style={{ paddingBottom: '1.5rem' }}>
               {messages.map((msg, idx) => (
                 <ChatMessage key={msg.id || idx} message={msg} />
               ))}
+
+              {/* Guided Quick-Reply Choices for Learning Mentor */}
+              {!isLoading && conversationType === 'LEARNING_MENTOR' && mentorContext?.mentorStage === 'ASK_PROFICIENCY' && (
+                <div style={{ maxWidth: '850px', margin: '0.75rem auto 0', padding: '0 1.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  {PROFICIENCY_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleSendMessage(opt.label)}
+                      style={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #93C5FD',
+                        color: '#1D4ED8',
+                        borderRadius: '6px',
+                        padding: '0.45rem 0.75rem',
+                        fontSize: '0.8125rem',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {!isLoading && conversationType === 'LEARNING_MENTOR' && mentorContext?.mentorStage === 'ASK_LANGUAGE' && (
+                <div style={{ maxWidth: '850px', margin: '0.75rem auto 0', padding: '0 1.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  {LANGUAGE_OPTIONS.map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => handleSendMessage(lang)}
+                      style={{
+                        backgroundColor: lang === 'English' && mentorContext.languageFallbackOffered ? '#2563EB' : '#FFFFFF',
+                        border: '1px solid #93C5FD',
+                        color: lang === 'English' && mentorContext.languageFallbackOffered ? '#FFFFFF' : '#1D4ED8',
+                        borderRadius: '6px',
+                        padding: '0.45rem 0.85rem',
+                        fontSize: '0.8125rem',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {lang === 'English' && mentorContext.languageFallbackOffered ? 'Switch to English' : lang}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {isLoading && (
                 <div
@@ -303,6 +490,8 @@ export default function ChatPage() {
           onSendMessage={handleSendMessage}
           isLoading={isLoading}
           disabled={false}
+          prefillText={prefillText}
+          onPrefillConsumed={handlePrefillConsumed}
         />
       </div>
     </div>
