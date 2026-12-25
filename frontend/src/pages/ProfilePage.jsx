@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PageHeader from '../components/ui/PageHeader';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import { Input, Textarea } from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
-import { User, GraduationCap, Briefcase, Link2, CheckCircle2, AlertCircle, Save, Upload, FileText, Trash2 } from 'lucide-react';
+import { User, GraduationCap, Briefcase, Link2, CheckCircle2, AlertCircle, Save, Upload, FileText, Trash2, Sparkles, Download } from 'lucide-react';
 import api from '../services/api';
 import { authService } from '../services/authService';
 import { candidateService } from '../services/candidateService';
+import { resumeService } from '../services/resumeService';
 
 function toNullableNumber(value) {
   if (value === '' || value === null || value === undefined) return null;
@@ -18,6 +20,7 @@ function toNullableNumber(value) {
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
@@ -37,6 +40,8 @@ export default function ProfilePage() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
+  const [latestResume, setLatestResume] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState(null);
 
@@ -47,7 +52,13 @@ export default function ProfilePage() {
   const loadProfileData = async () => {
     // 1. Try fetching from backend database
     try {
-      const candidates = await candidateService.getCandidates();
+      const [candidates, resumes] = await Promise.all([
+        candidateService.getCandidates(),
+        resumeService.getResumes().catch(() => []),
+      ]);
+      const latestUploaded = resumes && resumes.length > 0 ? resumes[0] : null;
+      setLatestResume(latestUploaded);
+
       if (candidates && candidates.length > 0) {
         const latest = candidates[candidates.length - 1];
         setFormData({
@@ -65,7 +76,7 @@ export default function ProfilePage() {
           skills: latest.skills || '',
           linkedinUrl: latest.linkedinUrl || '',
           githubUrl: latest.githubUrl || '',
-          resumePath: latest.resumePath || '',
+          resumePath: latestUploaded?.originalFilename || latest.resumePath || '',
         });
       } else {
         setFormData({
@@ -83,7 +94,7 @@ export default function ProfilePage() {
           skills: '',
           linkedinUrl: '',
           githubUrl: '',
-          resumePath: '',
+          resumePath: latestUploaded?.originalFilename || '',
         });
       }
       return;
@@ -112,17 +123,50 @@ export default function ProfilePage() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      handleChange('resumePath', file.name);
+    e.target.value = '';
+    if (!file) return;
+
+    setIsUploadingResume(true);
+    setError(null);
+    setSaveSuccess(false);
+
+    try {
+      const uploaded = await resumeService.uploadResume(file);
+      setLatestResume(uploaded);
+      handleChange('resumePath', uploaded.originalFilename);
       authService.setScopedItem('skillsync_resume_uploaded', 'true', user?.email);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 4000);
+    } catch (err) {
+      console.error('Resume upload error:', err);
+      setError(err.response?.data?.message || 'Failed to upload resume. Please upload a valid text-based PDF or DOCX (max 5 MB).');
+    } finally {
+      setIsUploadingResume(false);
     }
   };
 
-  const handleRemoveResume = () => {
-    handleChange('resumePath', '');
-    authService.removeScopedItem('skillsync_resume_uploaded', user?.email);
+  const handleRemoveResume = async () => {
+    setError(null);
+    try {
+      if (latestResume?.id) {
+        await resumeService.deleteResume(latestResume.id);
+        const remaining = await resumeService.getResumes().catch(() => []);
+        const nextResume = remaining && remaining.length > 0 ? remaining[0] : null;
+        setLatestResume(nextResume);
+        handleChange('resumePath', nextResume?.originalFilename || '');
+        if (!nextResume) {
+          authService.removeScopedItem('skillsync_resume_uploaded', user?.email);
+        }
+      } else {
+        handleChange('resumePath', '');
+        authService.removeScopedItem('skillsync_resume_uploaded', user?.email);
+      }
+    } catch (err) {
+      console.error('Remove resume error:', err);
+      setError(err.response?.data?.message || 'Failed to delete resume from server.');
+    }
   };
 
   const handleSave = async (e) => {
@@ -290,19 +334,46 @@ export default function ProfilePage() {
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#16A34A', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.1rem' }}>
                     <CheckCircle2 size={12} />
-                    <span>Selected resume filename (click Save Changes to persist)</span>
+                    <span>
+                      {latestResume
+                        ? `Uploaded & parsed (${latestResume.extractedCharacterCount} chars extracted)`
+                        : 'Associated with candidate profile'}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                icon={Trash2}
-                onClick={handleRemoveResume}
-              >
-                Remove
-              </Button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  icon={Sparkles}
+                  onClick={() => navigate('/resumes')}
+                >
+                  AI Resume Analysis
+                </Button>
+                {latestResume && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={Download}
+                    onClick={() => resumeService.downloadResume(latestResume.id, latestResume.originalFilename)}
+                  >
+                    Download
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Trash2}
+                  onClick={handleRemoveResume}
+                >
+                  Remove
+                </Button>
+              </div>
             </div>
           ) : (
             <div
@@ -312,14 +383,14 @@ export default function ProfilePage() {
                 padding: '2rem 1.5rem',
                 textAlign: 'center',
                 backgroundColor: '#FAFAFA',
-                cursor: 'pointer',
+                cursor: isUploadingResume ? 'wait' : 'pointer',
               }}
-              onClick={() => document.getElementById('resume-file-input')?.click()}
+              onClick={() => !isUploadingResume && document.getElementById('resume-file-input')?.click()}
             >
               <input
                 type="file"
                 id="resume-file-input"
-                accept=".pdf,.doc,.docx"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 onChange={handleFileUpload}
                 style={{ display: 'none' }}
               />
@@ -339,10 +410,10 @@ export default function ProfilePage() {
                 <Upload size={20} />
               </div>
               <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0F172A' }}>
-                Click to upload your resume
+                {isUploadingResume ? 'Uploading & parsing your resume...' : 'Click to upload your resume'}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem' }}>
-                Supports PDF, DOC, or DOCX (max 5MB)
+                Supports text-based PDF or DOCX (max 5 MB)
               </div>
             </div>
           )}

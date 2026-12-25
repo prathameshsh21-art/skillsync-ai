@@ -14,13 +14,15 @@ import {
   User,
   ChevronRight,
   ShieldCheck,
-  Bot
+  Bot,
+  FileSearch
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { name: 'AI Career Assistant', path: '/chat', icon: Bot },
   { name: 'Profile & Resume', path: '/profile', icon: FileText },
+  { name: 'Resume Analysis', path: '/resumes', icon: FileSearch },
   { name: 'Skill Gap Analysis', path: '/skill-gap', icon: Target },
   { name: 'AI Interview Prep', path: '/interview', icon: Sparkles },
   { name: 'Coding Practice', path: '/practice', icon: Code2 },

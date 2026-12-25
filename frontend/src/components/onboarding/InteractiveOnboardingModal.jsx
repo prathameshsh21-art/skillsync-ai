@@ -6,6 +6,7 @@ import CareerGuideCharacters from '../character-guide/CareerGuideCharacters';
 import MotivationalSuccessCard from './MotivationalSuccessCard';
 import { authService } from '../../services/authService';
 import { candidateService } from '../../services/candidateService';
+import { resumeService } from '../../services/resumeService';
 
 /**
  * InteractiveOnboardingModal
@@ -48,25 +49,29 @@ export default function InteractiveOnboardingModal({ onComplete, userEmail = '' 
 
   const handleResumeUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     setIsLoading(true);
     setErrorMessage(null);
 
     try {
+      // 1. Upload & parse the real PDF/DOCX on the backend first
+      const uploaded = await resumeService.uploadResume(file);
+
       const candidateData = {
         fullName: fullName || (userEmail ? userEmail.split('@')[0] : 'Engineer'),
         targetDomain: targetDomain || 'Java Backend Developer',
         college: college || 'University / College',
         degree: degree || 'B.Tech / Computer Science',
         skills: skills || 'Java, Spring Boot, MySQL, REST APIs',
-        resumePath: file.name,
+        resumePath: uploaded.originalFilename,
       };
 
-      // 1. Persist to real backend candidate endpoint first; fail honestly if unreachable
+      // 2. Persist candidate profile metadata alongside the uploaded resume
       const saved = await candidateService.saveCandidate(candidateData);
 
-      // 2. Persist user-scoped local cache only after backend succeeds
+      // 3. Persist user-scoped local cache only after backend succeeds
       authService.setScopedItem('skillsync_candidate_profile', JSON.stringify(saved || candidateData), userEmail);
       authService.setScopedItem('skillsync_profile_completed', 'true', userEmail);
       authService.setScopedItem('skillsync_resume_uploaded', 'true', userEmail);
@@ -75,7 +80,7 @@ export default function InteractiveOnboardingModal({ onComplete, userEmail = '' 
       setIsCompleted(true);
     } catch (err) {
       console.error('Error uploading resume in onboarding:', err);
-      const msg = err.response?.data?.message || 'Could not save your profile to the server. Please try again or enter details manually.';
+      const msg = err.response?.data?.message || 'Could not upload or parse resume. Please ensure it is a valid text-based PDF or DOCX under 5 MB.';
       setErrorMessage(msg);
     } finally {
       setIsLoading(false);
@@ -235,7 +240,7 @@ export default function InteractiveOnboardingModal({ onComplete, userEmail = '' 
               >
                 <input
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   onChange={handleResumeUpload}
                   style={{ display: 'none' }}
                 />

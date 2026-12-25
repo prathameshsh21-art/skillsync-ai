@@ -219,7 +219,7 @@ export default function DashboardPage() {
                   size="lg"
                   icon={ArrowRight}
                   iconPosition="right"
-                  onClick={() => navigate('/profile')}
+                  onClick={() => navigate('/resumes')}
                 >
                   Upload Your Resume
                 </Button>
@@ -317,7 +317,7 @@ export default function DashboardPage() {
             }}
           >
             <div
-              onClick={() => navigate('/profile')}
+              onClick={() => navigate('/resumes')}
               style={{
                 backgroundColor: '#FFFFFF',
                 border: '1px solid #E2E8F0',

@@ -8,6 +8,7 @@ import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
+import ResumeAnalysisPage from './pages/ResumeAnalysisPage';
 import SkillGapPage from './pages/SkillGapPage';
 import InterviewPrepPage from './pages/InterviewPrepPage';
 import CodingPracticePage from './pages/CodingPracticePage';
@@ -112,6 +113,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/resumes"
+            element={
+              <ProtectedRoute>
+                <ResumeAnalysisPage />
               </ProtectedRoute>
             }
           />
